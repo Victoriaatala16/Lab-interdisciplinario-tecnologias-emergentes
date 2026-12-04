@@ -42,6 +42,8 @@ La propuesta resultante es un **Sistema de Trazabilidad y Alerta en Montaña** p
 | Nuevo tótem | Maquetas de colihue con sombra y asiento | Tótem de paso y tótem de cumbre, que reemplazan a los 7 checkpoints |
 | Encargos 9 y 10 | Planimetría Rev. 4, maqueta láser y prototipos estético y funcional | 14 radios (13 tótems y un repetidor); demostración con 2 tótems y la interfaz de la caseta |
 | Encargo 11 | Maqueta láser final y página web | Maqueta en 22 piezas con cartela aparte; panel de la caseta publicado en GitHub Pages |
+| Encargos 12 a 14 | Carcasas en 3D, firmware de la pulsera y web actualizada | Dispositivo con pantalla, GPS y SOS; la web ya lee los datos del Tótem 1 por USB |
+| Examen | Lámina y presentación final | RAS · Red de Aviso en Senderos |
 
 ## Punto de partida · Encargo 1
 
@@ -914,6 +916,76 @@ Archivos en la raíz del repositorio, como pide GitHub Pages:
 
 * Acotación: la página publicada usa https, así que el navegador bloquea la conexión por WiFi con el Tótem 1 (`http://192.168.4.1`). Desde Pages la conexión real tiene que ser por USB (Web Serial, en Chrome o Edge); por ahora la página envía órdenes al tótem por USB, pero todavía no lee sus datos. La simulación funciona completa.
 * Archivo original de la página: [`encargos/Encargo_11/página web.html`](encargos/Encargo_11/p%C3%A1gina%20web.html)
+
+## Encargos 12, 13 y 14 · Prototipo final del dispositivo y de la red (03-12-2026)
+
+### 1. Carcasas impresas en 3D
+
+| Archivo | Pieza | Medidas (mm) |
+|---|---|---|
+| `Dispositivo.stl` | Modelo del dispositivo completo, con la ventana de la pantalla | 56 × 70 × 20 |
+| `base_M.stl` y `tapa_M.stl` | Caja del dispositivo del prototipo funcional: base y tapa con ventana para la pantalla, unidas con pestañas | 90 × 110 × 55 y 90 × 110 × 25 |
+| `boton_dispositivo.stl` | Botón SOS | 6 × 14 × 9 |
+| `caja_base1.stl` y `caja_tapa1.stl` | Caja de la placa de un tótem, con perforaciones en la tapa | 96 × 51 × 42 y 96 × 51 × 8 |
+| `xiao_base1.stl` y `xiao_tapa1.stl` | Caja de la XIAO ESP32-S3 del Tótem 2 | 91 × 36 × 27 y 91 × 36 × 8 |
+
+* **Pantalla de acrílico:** `Pantalla_acrilico_2mm.dxf` trae tres ventanas de acrílico de 2 mm para cortar con láser, en tres medidas de prueba (37,1 × 57,1, 37,4 × 57,4 y 37,7 × 57,7 mm), para elegir la que calce justa en la carcasa.
+* Archivos: [`encargos/Encargo_12-13-14/`](encargos/Encargo_12-13-14)
+
+### 2. Firmware
+
+| Archivo | Qué hace |
+|---|---|
+| `pulceraaa.ino` | Pulsera o dispositivo: ESP32 con pantalla ST7789 de 240 × 320, GPS y botón SOS. Envía su ID, posición, hora, estado SOS, último tótem y sentido por ESP-NOW cada 3 s. Para pedir ayuda se mantiene el botón 3 s, con cuenta regresiva en pantalla; en SOS la pantalla se pone roja y envía cada 1,5 s. Muestra la hora de Chile desde el GPS, un aviso al pasar por cada tótem y las respuestas de la caseta ("ayuda en camino" y "atendida") |
+| `temlora.ino` | Tótem 1, en la caseta. Además de la conexión por USB, crea la red WiFi `CASETA_MAHUIDA` con un servidor (`/datos` y `/cmd`) para que la página lea los datos y envíe órdenes sin cable. Suena dos veces al registrar un paso |
+| `totem2_XIAO.ino` | Tótem 2 (XIAO ESP32-S3). Registra la pulsera cuando está cerca (RSSI > −65 dBm, máximo una vez cada 15 s), le confirma el paso, suena y reenvía los datos al Tótem 1 |
+
+Los tres trabajan en el mismo canal de radio (canal 1).
+
+* Acotación: entre los tótems y la caseta la comunicación del prototipo sigue siendo por ESP-NOW; el enlace LoRa de 915 MHz es el que se propone para el sendero real.
+
+### 3. Página web actualizada
+
+La página publicada en GitHub Pages se actualizó con el panel nuevo:
+
+| Sección | Qué cambió |
+|---|---|
+| Resumen diario | Emergencias SOS activas, estado de los tótems, personas en el cerro (subiendo y bajando), cimas del día, llegadas a T12 y registro del día con ingresos, cumbres y salidas |
+| Ayuda al guardaparque | "Qué hacer ahora" y "Qué significa cada alerta" |
+| Mapa del cerro | Cada pulsera aparece como un círculo con su número, según si sube, baja, está en atención o en SOS |
+| Gateway LoRa · Tótem 1 | Estado del enlace, último paquete, cantidad de paquetes, RSSI, SNR y secuencia; conexión por WiFi o por USB |
+| Reportes | Cimas, ruta media y tiempo medio de los recorridos completos |
+
+* Acotación: la conexión por USB ahora sí lee los datos del Tótem 1, así que desde la página publicada se puede usar el hardware real en Chrome o Edge. La conexión por WiFi solo funciona abriendo la página desde el computador, porque GitHub Pages usa https y el navegador bloquea la dirección `http://192.168.4.1`.
+* Archivos: en la raíz del repositorio (`index.html`, `styles.css`, `script.js`, `config.js` y `firmware/`), con una copia en [`encargos/Encargo_12-13-14/actualizacion_web/`](encargos/Encargo_12-13-14/actualizacion_web)
+
+## Examen · RAS – Red de Aviso en Senderos (04-12-2026)
+
+En la entrega final el proyecto toma el nombre **RAS – Red de Aviso en Senderos**: saber dónde va cada senderista del Cerro La Cruz, sin depender de la señal celular.
+
+### 1. Descripción del proyecto
+
+Hoy el Parque Mahuida no sabe en qué tramo del Cerro La Cruz va cada senderista: el control es una planilla Excel y llamadas que fallan sin señal. RAS es un wearable que se engancha a la mochila y una red de 12 tótems solares que registran el paso de forma automática. Por radio y sin internet, la caseta ve el avance de cada persona, recibe alertas de atraso y emergencias SOS, y le responde al senderista.
+
+### 2. Lámina
+
+| Parte | Contenido |
+|---|---|
+| Imagen principal | Render del tótem de paso en el sendero: arcos de colihue en abanico y troncos para sentarse |
+| Vista isométrica | El wearable desarmado: botón SOS, carcasa superior, pantalla ST7789, placa ESP32, módulo GPS, batería LiPo y carcasa inferior |
+| Arquitectura de sistemas | Recorrido completo de la información, desde el senderista hasta el guardaparque y los equipos de rescate |
+
+### 3. Arquitectura final
+
+| Parte | Componentes | Qué hace |
+|---|---|---|
+| Wearable (enganchado a la mochila) | ESP32, GPS, pantalla ST7789, botón SOS y batería LiPo | Envía su telemetría cada 3 s y, en SOS, cada 1,5 s, por ESP-NOW (2,4 GHz) |
+| Sendero Cerro La Cruz · 12 tótems | Heltec LoRa V3, LED y buzzer, panel solar y batería 18650 | Registran el paso a 2-3 m, lo confirman con luz verde y sonido, y funcionan solos, sin red eléctrica. T12 está en la cumbre |
+| Caseta · Plaza de los Senderos | Gateway T1 (Heltec LoRa V3 receptor) y plataforma web | Recibe por LoRa (915 MHz, atraviesa las quebradas) y pasa los datos por WiFi o USB a la plataforma: resumen, mapa, senderistas, asignación y reportes |
+| Respuesta | Guardaparque | Recibe las alertas, asigna los wearables y responde al senderista ("ayuda en camino" y "atendido"). Si hay SOS, avisa a Seguridad Municipal y a Socorro Andino |
+
+* Acotación: la lámina final usa 12 tótems, con T1 en la caseta y T12 en la cumbre. La planimetría Rev. 4 tenía 13 tótems más el repetidor R1.
+* Archivos: [`encargos/Examen/LAMINA TALLER.jpg`](encargos/Examen/LAMINA%20TALLER.jpg) y presentación del examen en [Canva](https://canva.link/9l690eu16vbmnej)
 
 ## Bibliografía
 
